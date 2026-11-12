@@ -25,12 +25,27 @@ body{font-family:Arial,sans-serif;color:#222;font-size:12px;background:#f5f5f3}
 .leg-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
 .grid-wrap{overflow-x:auto;overflow-y:auto;max-height:calc(100vh - 200px);padding:0 1rem 1rem}
 .grid{display:grid;gap:5px;min-width:800px}
-.col-header{text-align:center;padding:4px 3px;border-radius:6px;background:#eee;line-height:1.2;cursor:pointer;position:sticky;top:0;z-index:5}
+.col-header{text-align:center;padding:4px 3px;border-radius:6px;background:#eee;line-height:1.2;cursor:pointer;position:sticky;top:0;z-index:5;border:1.5px solid transparent}
 .col-header .dia-num{font-size:13px;font-weight:500;color:#222;display:block}
 .col-header .dia-name{font-size:9px;color:#888;display:block}
-.col-header.domingo{opacity:.4}
-.col-header.finde{background:#e8e5e0}
 .col-header.seleccionado{background:#DDD6FE;border:2px solid #7C3AED}
+/* colores por día */
+.col-header.d-lun{background:#EDE9FD;border-color:#7C3AED}.col-header.d-lun .dia-num,.col-header.d-lun .dia-name{color:#5B21B6}
+.col-header.d-mar{background:#DBEAFE;border-color:#2563EB}.col-header.d-mar .dia-num,.col-header.d-mar .dia-name{color:#1D4ED8}
+.col-header.d-mie{background:#D1FAE5;border-color:#059669}.col-header.d-mie .dia-num,.col-header.d-mie .dia-name{color:#065F46}
+.col-header.d-jue{background:#FEF3C7;border-color:#D97706}.col-header.d-jue .dia-num,.col-header.d-jue .dia-name{color:#92400E}
+.col-header.d-vie{background:#FCE7F3;border-color:#DB2777}.col-header.d-vie .dia-num,.col-header.d-vie .dia-name{color:#9D174D}
+.col-header.d-sab{background:#FFEDD5;border-color:#EA580C}.col-header.d-sab .dia-num,.col-header.d-sab .dia-name{color:#9A3412}
+.col-header.d-dom{background:#FEE2E2;border-color:#DC2626}.col-header.d-dom .dia-num,.col-header.d-dom .dia-name{color:#991B1B}
+.add-slot{border:1px dashed #bbb;border-radius:6px;padding:4px;text-align:center;cursor:pointer;color:#aaa;font-size:9px;margin-bottom:4px}
+.add-slot:hover{background:#f0f0f0;color:#666}
+.add-slot.d-lun{border-color:#7C3AED;color:#7C3AED;background:#F5F3FF}.add-slot.d-lun:hover{background:#EDE9FD}
+.add-slot.d-mar{border-color:#2563EB;color:#2563EB;background:#EFF6FF}.add-slot.d-mar:hover{background:#DBEAFE}
+.add-slot.d-mie{border-color:#059669;color:#059669;background:#F0FDF4}.add-slot.d-mie:hover{background:#D1FAE5}
+.add-slot.d-jue{border-color:#D97706;color:#D97706;background:#FFFBEB}.add-slot.d-jue:hover{background:#FEF3C7}
+.add-slot.d-vie{border-color:#DB2777;color:#DB2777;background:#FDF2F8}.add-slot.d-vie:hover{background:#FCE7F3}
+.add-slot.d-sab{border-color:#EA580C;color:#EA580C;background:#FFF7ED}.add-slot.d-sab:hover{background:#FFEDD5}
+.add-slot.d-dom{border-color:#DC2626;color:#DC2626;background:#FFF5F5}.add-slot.d-dom:hover{background:#FEE2E2}
 .viaje-card{border-radius:6px;border:1px solid transparent;margin-bottom:4px;overflow:hidden}
 .viaje-card.estado-rojo{background:#FCEBEB;border-color:#F09595}
 .viaje-card.estado-amarillo{background:#FAEEDA;border-color:#FAC775}
@@ -820,7 +835,9 @@ function renderGrilla() {
     var isDom=dia.d==='Domingo'; var isFd=dia.d==='Sabado'||dia.d==='Domingo';
     var kesc=k.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
     var isSel=diasSel.indexOf(kesc)>=0;
-    var hcls='col-header'+(isDom?' domingo':isFd?' finde':'')+(isSel?' seleccionado':'');
+    var DC={'Lunes':'d-lun','Martes':'d-mar','Miercoles':'d-mie','Jueves':'d-jue','Viernes':'d-vie','Sabado':'d-sab','Domingo':'d-dom'};
+    var diaC=DC[dia.d]||'';
+    var hcls='col-header '+diaC+(isSel?' seleccionado':'');
     html+='<div>';
     html+='<div class="'+hcls+'" onclick="toggleDiaSel(\''+kesc+'\')" title="Toca para seleccionar para imprimir">';
     html+='<span class="dia-num">'+dia.d.substring(0,3)+' '+dia.n+'</span>';
@@ -850,7 +867,7 @@ function renderGrilla() {
       html+='<button class="trash-btn" onclick="eliminarViaje(\''+kesc+'\','+ri+')" title="Eliminar">&#128465;</button>';
       html+='</div></div>';
     }
-    if (!isDom) html+='<div class="add-slot" onclick="abrirModalViaje(\''+kesc+'\')">+ agregar</div>';
+    html+='<div class="add-slot '+diaC+'" onclick="abrirModalViaje(\''+kesc+'\')">+ agregar</div>';
     html+='</div></div>';
   }
   grid.innerHTML = html;
