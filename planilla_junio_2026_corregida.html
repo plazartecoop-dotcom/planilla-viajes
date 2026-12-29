@@ -422,7 +422,7 @@ var MESES = [
   {key:'dic26',label:'D',nombre:'Diciembre',dias:31,inicio:1}
 ];
 var _hoy = new Date();
-var _sufijo = String(_hoy.getFullYear()).slice(2);
+var _sufijo = '26'; // las claves internas de los meses siempre llevan 26, valen para cualquier año
 var _prefijos = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 var MES_ACTUAL = _prefijos[_hoy.getMonth()] + _sufijo;
 var DN = ['Lunes','Martes','Miercoles','Jueves','Viernes','Sabado','Domingo'];
@@ -560,6 +560,27 @@ function getDias(mes) {
     dw = (dw+1) % 7;
   }
   return d;
+}
+function ajustarCalendarioAnio() {
+  for (var i=0;i<MESES.length;i++){ MESES[i].inicio=(new Date(ANIO_ACTUAL,i,1).getDay()+6)%7; }
+  var bis=(ANIO_ACTUAL%4===0&&ANIO_ACTUAL%100!==0)||ANIO_ACTUAL%400===0;
+  MESES[1].dias=bis?29:28;
+}
+function normalizarClavesViajes() {
+  var mover=[];
+  for (var k in viajes) {
+    var m=/^(\S+) (\d+)\/(\S+)$/.exec(k);
+    if(!m) continue;
+    var mes=getMes(m[3]); var n=parseInt(m[2]);
+    if(!mes||n<1||n>mes.dias) continue;
+    var ok=DN[(mes.inicio+n-1)%7]+' '+n+'/'+mes.key;
+    if(ok!==k) mover.push([k,ok]);
+  }
+  for (var i=0;i<mover.length;i++){
+    var a=mover[i][0], b=mover[i][1];
+    viajes[b]=(viajes[b]||[]).concat(viajes[a]||[]);
+    delete viajes[a];
+  }
 }
 function dkey(dia) { return dia.d + ' ' + dia.n + '/' + dia.mk; }
 function getMes(key) { for(var i=0;i<MESES.length;i++){if(MESES[i].key===key)return MESES[i];} return null; }
@@ -731,9 +752,11 @@ function init() {
   try{var n=localStorage.getItem('bitacora_v1');if(n)novedades=JSON.parse(n);}catch(e){}
   if (!empresas.length) empresas = JSON.parse(JSON.stringify(EMP_DEFAULT));
   if (!novedades.length) novedades = JSON.parse(JSON.stringify(NOV_DEFAULT));
+  ajustarCalendarioAnio();
+  normalizarClavesViajes();
   for (var i=0;i<MESES.length;i++){
     var dias=getDias(MESES[i]);
-    for(var j=0;j<dias.length;j++){var k=dkey(dias[j]);if(!viajes[k])viajes[k]=DR_JUN[k]?JSON.parse(JSON.stringify(DR_JUN[k])):[];}
+    for(var j=0;j<dias.length;j++){var k=dkey(dias[j]);if(!viajes[k])viajes[k]=(ANIO_ACTUAL===2026&&DR_JUN[k])?JSON.parse(JSON.stringify(DR_JUN[k])):[];}
   }
   // poblar select bitácora
   loadDestinos();
@@ -1596,11 +1619,13 @@ function cambiarAnio() {
   ANIO_ACTUAL = nuevo;
   localStorage.setItem('anio_actual', nuevo);
   actualizarEtiquetasAnio();
+  ajustarCalendarioAnio();
   // Actualizar MES_ACTUAL dinámicamente
   var hoy = new Date();
   var mesActualIdx = hoy.getFullYear() === nuevo ? hoy.getMonth() : (nuevo < hoy.getFullYear() ? 11 : 0);
   // Recargar viajes del nuevo año
   try{var v=localStorage.getItem('planilla_v_'+nuevo);if(v)viajes=JSON.parse(v);else viajes={};}catch(e){viajes={};}
+  normalizarClavesViajes();
   for (var i=0;i<MESES.length;i++){
     var dias=getDias(MESES[i]);
     for(var j=0;j<dias.length;j++){var k=dkey(dias[j]);if(!viajes[k])viajes[k]=[];}
