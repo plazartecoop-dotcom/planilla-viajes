@@ -220,7 +220,7 @@ function loadFirebase() {
 </head>
 <body>
 <div class="topbar" style="display:flex;align-items:center;justify-content:space-between">
-  <h2>Planilla de Viajes 2026</h2>
+  <h2 id="tit-planilla">Planilla de Viajes 2026</h2>
   <button onclick="subirNube()" id="btn-nube" style="padding:4px 10px;border-radius:6px;border:1px solid #4ade80;background:#166534;color:#fff;cursor:pointer;font-size:11px;font-weight:600">☁ Subir a la nube</button>
 </div>
 <div class="nav-tabs">
@@ -305,7 +305,7 @@ function loadFirebase() {
     <div class="bit-section-title">Estado actual</div>
     <div class="bit-chips" id="bit-chips"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:6px">
-      <div class="bit-section-title" style="margin-bottom:0">Resumen días parados acumulado 2026</div>
+      <div class="bit-section-title" style="margin-bottom:0">Resumen días parados acumulado <span id="lbl-anio-bit">2026</span></div>
       <div style="display:flex;gap:4px" id="bit-month-tabs"></div>
     </div>
     <div class="bit-card-grid" id="bit-cards"></div>
@@ -580,8 +580,8 @@ function diasEnMes(ini, fin, mesKey) {
   var mn = mi + 1;
   var ms = mn < 10 ? '0'+mn : ''+mn;
   var ds = MESES[mi].dias < 10 ? '0'+MESES[mi].dias : ''+MESES[mi].dias;
-  var start = new Date('2026-'+ms+'-01T12:00:00');
-  var end = new Date('2026-'+ms+'-'+ds+'T12:00:00');
+  var start = new Date(ANIO_ACTUAL+'-'+ms+'-01T12:00:00');
+  var end = new Date(ANIO_ACTUAL+'-'+ms+'-'+ds+'T12:00:00');
   var d1 = new Date(ini + 'T12:00:00');
   var d2 = fin ? new Date(fin + 'T12:00:00') : new Date();
   var os = d1 > start ? d1 : start;
@@ -596,8 +596,15 @@ function dpMes(short, mesKey) {
 }
 function dpAnual(short) {
   var s = 0;
-  for (var i=0;i<novedades.length;i++){if(novedades[i].chofer===short)s+=diasEntreFechas(novedades[i].inicio,novedades[i].fin);}
+  for (var m=0;m<MESES.length;m++){s+=dpMes(short,MESES[m].key);}
   return s;
+}
+function actualizarEtiquetasAnio() {
+  var a=String(ANIO_ACTUAL);
+  document.title='Planilla de Viajes '+a;
+  var t=document.getElementById('tit-planilla'); if(t)t.textContent='Planilla de Viajes '+a;
+  var b=document.getElementById('lbl-anio-bit'); if(b)b.textContent=a;
+  var l=document.getElementById('lbl-anio'); if(l)l.textContent=a;
 }
 function paradoHoy(short) {
   var hoy = new Date();
@@ -769,7 +776,7 @@ function renderMonthTabs() {
     if(m.key===activeMes && m.key===MES_ACTUAL) cls+=' mes-actual';
     else if(m.key===activeMes) cls+=' mes-viendo';
     else if(m.key===MES_ACTUAL) cls+=' mes-actual';
-    html+='<button class="'+cls+'" onclick="switchMes(\''+m.key+'\')" title="'+m.nombre+' 2026">'+m.label+'</button>';
+    html+='<button class="'+cls+'" onclick="switchMes(\''+m.key+'\')" title="'+m.nombre+' '+ANIO_ACTUAL+'">'+m.label+'</button>';
   }
   document.getElementById('month-tabs').innerHTML = html;
 }
@@ -841,7 +848,7 @@ function renderGrilla() {
     html+='<div>';
     html+='<div class="'+hcls+'" onclick="toggleDiaSel(\''+kesc+'\')" title="Toca para seleccionar para imprimir">';
     html+='<span class="dia-num">'+dia.d.substring(0,3)+' '+dia.n+'</span>';
-    html+='<span class="dia-name">'+mes.nombre.substring(0,3).toLowerCase()+' 26</span>';
+    html+='<span class="dia-name">'+mes.nombre.substring(0,3).toLowerCase()+' '+String(ANIO_ACTUAL).slice(-2)+'</span>';
     html+='</div>';
     html+='<div style="margin-top:4px">';
     for (var ri=0;ri<rows.length;ri++){
@@ -1269,7 +1276,7 @@ function statsDetalleCopiar(){
 function statsGenerarTexto(){
   var mes=getMes(statsMesActivo);
   var mesLabel=mes?mes.nombre:'Anual';
-  var txt='PLANILLA DE VIAJES — '+mesLabel+' 2026\n';
+  var txt='PLANILLA DE VIAJES — '+mesLabel+' '+ANIO_ACTUAL+'\n';
   txt+='━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
   for(var i=0;i<empresas.length;i++){
     var emp=empresas[i];
@@ -1313,7 +1320,7 @@ function statsCompartirWSP(){
 function statsEnviarMail(){
   var mes=getMes(statsMesActivo);
   var mesLabel=mes?mes.nombre:'Anual';
-  var asunto='Planilla de Viajes — '+mesLabel+' 2026';
+  var asunto='Planilla de Viajes — '+mesLabel+' '+ANIO_ACTUAL;
   var cuerpo=statsGenerarTexto();
   window.location.href='mailto:?subject='+encodeURIComponent(asunto)+'&body='+encodeURIComponent(cuerpo);
 }
@@ -1329,8 +1336,8 @@ function statsImprimir(){
     +' .emp-row td{font-weight:700;color:#fff;padding:3px 8px;font-size:9px}'
     +' @media print{@page{margin:1cm}}';
   var w=window.open('','_blank');
-  w.document.write('<html><head><title>Estadísticas '+mesLabel+' 2026</title><style>'+css+'</style></head><body>');
-  w.document.write('<h2>Estadísticas — '+mesLabel+' 2026 <span style="font-size:10px;font-weight:400;color:#888;margin-left:8px">Impreso el '+hoy+'</span></h2>');
+  w.document.write('<html><head><title>Estadísticas '+mesLabel+' '+ANIO_ACTUAL+'</title><style>'+css+'</style></head><body>');
+  w.document.write('<h2>Estadísticas — '+mesLabel+' '+ANIO_ACTUAL+' <span style="font-size:10px;font-weight:400;color:#888;margin-left:8px">Impreso el '+hoy+'</span></h2>');
   w.document.write('<table><thead><tr><th style="width:90px">Chofer</th><th>Viajes</th><th style="width:180px">Días parados</th><th style="width:40px;text-align:center">V</th><th style="width:40px;text-align:center">DP</th></tr></thead><tbody>');
   for(var i=0;i<empresas.length;i++){
     var emp=empresas[i]; var ec=COLORES_EMP[emp.nombre]||'#555';
@@ -1413,7 +1420,7 @@ function renderBitacora() {
       }
       cardsHtml+='<div class="bit-card-row"><span class="bit-card-lbl">'+mesLabel+'</span><span class="bit-card-num '+maCol+'">'+dma+'</span></div>';
       cardsHtml+='<div class="bit-divider"></div>';
-      cardsHtml+='<div class="bit-card-row"><span class="bit-card-lbl">Días par. 2026:</span><span class="bit-card-num '+(bitMes==='todos'?anualCol:anualCol)+'" style="font-size:'+(bitMes==='todos'?'18':'14')+'px">'+dpa+'</span></div>';
+      cardsHtml+='<div class="bit-card-row"><span class="bit-card-lbl">Días par. '+ANIO_ACTUAL+':</span><span class="bit-card-num '+(bitMes==='todos'?anualCol:anualCol)+'" style="font-size:'+(bitMes==='todos'?'18':'14')+'px">'+dpa+'</span></div>';
       var lnkCls=dpa>0?'bit-link':'bit-link gray'; var lnkTxt=dpa>0?'ver motivos ▾':'sin novedades';
       cardsHtml+='<div class="'+lnkCls+'">'+lnkTxt+'</div>';
       cardsHtml+='</div>';
@@ -1588,7 +1595,7 @@ function cambiarAnio() {
   if (nuevo < 2024 || nuevo > 2035) { alert('Año no válido'); return; }
   ANIO_ACTUAL = nuevo;
   localStorage.setItem('anio_actual', nuevo);
-  document.getElementById('lbl-anio').textContent = nuevo;
+  actualizarEtiquetasAnio();
   // Actualizar MES_ACTUAL dinámicamente
   var hoy = new Date();
   var mesActualIdx = hoy.getFullYear() === nuevo ? hoy.getMonth() : (nuevo < hoy.getFullYear() ? 11 : 0);
@@ -1601,6 +1608,9 @@ function cambiarAnio() {
   saveViajes();
   activeMes=MESES[mesActualIdx>=0?mesActualIdx:0].key;
   renderMonthTabs(); renderGrilla();
+  try{renderStats();}catch(e){}
+  try{renderBitacora();}catch(e){}
+  renderAlertasNav();
   alert('Año cambiado a ' + nuevo + '. Los datos de viajes son independientes por año.');
 }
 
@@ -1642,6 +1652,7 @@ function saveNovedades() {
   renderAlertasNav();
 }
 
+actualizarEtiquetasAnio();
 cargarDesdeFirebase();
 
 function subirNube(){
