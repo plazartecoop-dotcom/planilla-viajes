@@ -543,6 +543,7 @@ var novedades = [];
 var activeMes = MES_ACTUAL;
 var bitMes = 'todos';
 var diasSel = [];
+var diasSnap = {};
 var editEmpIdx = null;
 var editNovIdx = -1;
 var modalDayKey = null;
@@ -846,8 +847,10 @@ function startEdit(el, k, ri, campo) {
 }
 
 function toggleDiaSel(ke) {
-  var idx = diasSel.indexOf(ke);
-  if (idx >= 0) diasSel.splice(idx,1); else diasSel.push(ke);
+  var id = ANIO_ACTUAL+'|'+ke;
+  var idx = diasSel.indexOf(id);
+  if (idx >= 0) { diasSel.splice(idx,1); delete diasSnap[id]; }
+  else { diasSel.push(id); diasSnap[id]=JSON.parse(JSON.stringify(viajes[ke]||[])); }
   renderGrilla();
 }
 
@@ -864,7 +867,7 @@ function renderGrilla() {
     var rows=viajes[k]||[];
     var isDom=dia.d==='Domingo'; var isFd=dia.d==='Sabado'||dia.d==='Domingo';
     var kesc=k.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
-    var isSel=diasSel.indexOf(kesc)>=0;
+    var isSel=diasSel.indexOf(ANIO_ACTUAL+'|'+kesc)>=0;
     var DC={'Lunes':'d-lun','Martes':'d-mar','Miercoles':'d-mie','Jueves':'d-jue','Viernes':'d-vie','Sabado':'d-sab','Domingo':'d-dom'};
     var diaC=DC[dia.d]||'';
     var hcls='col-header '+diaC+(isSel?' seleccionado':'');
@@ -903,9 +906,40 @@ function renderGrilla() {
   grid.innerHTML = html;
 }
 
+function rowsDeDiaImp(id, yr, k, n, mk) {
+  var data = null;
+  if (yr === ANIO_ACTUAL) { data = viajes; }
+  else { try{ var v=localStorage.getItem('planilla_v_'+yr); if(v) data=JSON.parse(v); }catch(e){} }
+  if (data) {
+    if (data[k] && data[k].length) return data[k];
+    for (var kk in data) {
+      var m = /^\S+ (\d+)\/(\S+)$/.exec(kk);
+      if (m && parseInt(m[1])===n && m[2]===mk && data[kk].length) return data[kk];
+    }
+    if (yr === ANIO_ACTUAL) return [];
+  }
+  return diasSnap[id] || [];
+}
 function imprimirDias() {
   if (!diasSel.length){alert('Tocá los encabezados de los días que querés imprimir');return;}
-  var mes = getMes(activeMes);
+  var items = [];
+  for (var q=0;q<diasSel.length;q++){
+    var id = diasSel[q];
+    var pp = id.indexOf('|');
+    var yr = parseInt(id.slice(0,pp));
+    var kk = id.slice(pp+1);
+    var mm = /^(\S+) (\d+)\/(\S+)$/.exec(kk);
+    if(!mm) continue;
+    var mesQ = getMes(mm[3]); if(!mesQ) continue;
+    var nQ = parseInt(mm[2]);
+    var miQ = 0; for (var z=0;z<MESES.length;z++){ if(MESES[z].key===mesQ.key){miQ=z;break;} }
+    items.push({id:id,yr:yr,k:kk,n:nQ,mk:mesQ.key,mes:mesQ,mi:miQ,wd:DN[(new Date(yr,miQ,nQ).getDay()+6)%7],rows:rowsDeDiaImp(id,yr,kk,nQ,mesQ.key)});
+  }
+  items.sort(function(a,b){return (a.yr*10000+a.mi*100+a.n)-(b.yr*10000+b.mi*100+b.n);});
+  var primero = items[0], ultimo = items[items.length-1];
+  var tituloRango = (primero.mes.nombre===ultimo.mes.nombre && primero.yr===ultimo.yr)
+    ? primero.mes.nombre+' '+primero.yr
+    : primero.n+' '+primero.mes.nombre+' '+primero.yr+' al '+ultimo.n+' '+ultimo.mes.nombre+' '+ultimo.yr;
   var hoy = new Date().toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'});
   var css = '*{box-sizing:border-box;margin:0;padding:0}'
     +' body{font-family:Arial,sans-serif;font-size:11px;padding:1.5rem;color:#222}'
@@ -934,15 +968,15 @@ function imprimirDias() {
     +' @media print{body{padding:0.5rem}@page{margin:1cm}}';
 
   var w = window.open('','_blank');
-  w.document.write('<html><head><title>Grilla '+mes.nombre+' '+ANIO_ACTUAL+'</title><style>'+css+'</style></head><body>');
-  w.document.write('<div class="print-header"><h2>Grilla de Viajes — '+mes.nombre+' '+ANIO_ACTUAL+'</h2><span>Impreso el '+hoy+'</span></div>');
+  w.document.write('<html><head><title>Grilla '+tituloRango+'</title><style>'+css+'</style></head><body>');
+  w.document.write('<div class="print-header"><h2>Grilla de Viajes — '+tituloRango+'</h2><span>Impreso el '+hoy+'</span></div>');
 
-  for (var i=0;i<diasSel.length;i++){
-    var k=diasSel[i];
-    var rows=viajes[k]||[];
-    var diaLabel=k.split('/')[0];
+  for (var i=0;i<items.length;i++){
+    var it=items[i];
+    var rows=it.rows;
+    var diaLabel=it.wd+' '+it.n;
     w.document.write('<div class="dia-bloque">');
-    w.document.write('<div class="dia-header">'+diaLabel+' <span>'+mes.nombre+' '+ANIO_ACTUAL+'</span></div>');
+    w.document.write('<div class="dia-header">'+diaLabel+' <span>'+it.mes.nombre+' '+it.yr+'</span></div>');
     if(!rows.length){
       w.document.write('<div class="sin-viajes">Sin viajes registrados</div>');
     } else {
@@ -970,7 +1004,7 @@ function imprimirDias() {
   w.document.write('</body></html>');
   w.document.close();
   setTimeout(function(){w.print();},600);
-  diasSel=[];renderGrilla();
+  diasSel=[];diasSnap={};renderGrilla();
 }
 
 // ═══════════════════════════════════════════════════════
